@@ -54,4 +54,5 @@
     CommonMan,
     YaHo,
     Tada,
+    Beepbeep
 }

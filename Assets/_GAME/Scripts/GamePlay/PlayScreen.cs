@@ -76,7 +76,7 @@ public class PlayScreen : ScreenUI
         {
             //curLevelCtrl?.Lose();
         }
-        if (!isFreezeTime)
+        if (!isFreezeTime && curLevelCtrl.hasClick)
             timeLimitLv -= Time.deltaTime;
     }
     public override void Initialize(UIManager UI)
@@ -125,7 +125,7 @@ public class PlayScreen : ScreenUI
         }
         AudioManager.Instance.PlaySFXSource2(AudioClipId.Clock, true);
     }
-    private void StopTimeWanring()
+    public void StopTimeWanring()
     {
         if (!isRunningWarning) return;
         isRunningWarning = false;
@@ -134,6 +134,16 @@ public class PlayScreen : ScreenUI
             vfxLimitedTimeWarning.SetActive(false);
             AudioManager.Instance.StopSFXSource2();
         }
+    }
+    public void OnOrderWarning()
+    {
+        if (isRunningWarning) return;
+        isRunningWarning = true;
+        if (vfxLimitedTimeWarning != null)
+        {
+            vfxLimitedTimeWarning.SetActive(true);
+        }
+        AudioManager.Instance.PlaySFXSource2(AudioClipId.Clock, true);
     }
     private void HandleSetUIBooster()
     {

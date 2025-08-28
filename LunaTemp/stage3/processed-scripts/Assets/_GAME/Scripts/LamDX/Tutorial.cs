@@ -38,7 +38,7 @@ public class Tutorial : MonoBehaviour
 
         var startPos = startGrill.position + new Vector3(0.7f * indexGrillStart, -0.65f, 0f);
         var endPos = endGrill.position + new Vector3(0.7f * indexGrillEnd, -0.65f, 0f);
-
+        
         hand.SetActive(true);
 
         hand.transform.position = startPos;
@@ -58,6 +58,7 @@ public class Tutorial : MonoBehaviour
            .Append(sr.DOFade(1f, fadeTime)) // Hiện lại
            .SetLoops(-1)
            .SetLink(hand, LinkBehaviour.KillOnDestroy); // Lặp vô hạn
+        
     }
 
     // Update is called once per frame
@@ -70,7 +71,7 @@ public class Tutorial : MonoBehaviour
 
         if (levelCtr.countMatch > 0)
         {
-            Destroy(hand);
+            if (hand != null) Destroy(hand);
             this.enabled = false;
         }
     }

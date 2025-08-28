@@ -1,3 +1,4 @@
+using DG.Tweening;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -74,6 +75,8 @@ public class ItemOrder : MonoBehaviour
         if (skewers.First().skewerType == idSkewer)
         {
             level.currOrder = this;
+            shipper.emojiAngry.SetActive(false);
+            shipper.emojiHappy.SetActive(true);
             //level.OnCompletedOneMatch3 -= CheckCompletedOrderAndUpdateUi;
             ////if (iconCompleted != null)
             ////    iconCompleted?.gameObject.SetActive(true);
@@ -83,6 +86,15 @@ public class ItemOrder : MonoBehaviour
 
             //isDone = true;
             //shipper.CheckCompletetdOrder();
+        }
+        else
+        {
+            shipper.emojiAngry.SetActive(false);
+            shipper.emojiAngry.SetActive(true);
+            //DOVirtual.DelayedCall(1f, () =>
+            //{
+            //    shipper.emojiAngry.SetActive(false);
+            //});
         }
     }
 

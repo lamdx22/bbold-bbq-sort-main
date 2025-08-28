@@ -523,19 +523,21 @@ public class Skewer : BaseOB
             completed?.Invoke();
         });
     }
-    public float MoveToCompletedPlate(Transform posMoveTo, float duration = 1f, Action completed = null, float delay = 0, AnimationCurve ease = null)
+    public float MoveToCompletedPlate(Transform posMoveTo, float duration = 1f, bool isPlate = true, Action completed = null, float delay = 0, AnimationCurve ease = null)
     {
         SetAllSprLayer();
         SetCanUse(false);
         _isPressing = false;
         Vector3 targetPos = posMoveTo.position;
         targetPos.z = transform.position.z;
+        float oriScale = transform.localScale.x;
         //var distance = Vector2.Distance(transform.position, targetPos);
         //var duration = distance / speed;
         transform.DOScale(pressScale, duration / 5f).OnComplete(() =>
         {
             transform.SetParent(posMoveTo);
-            transform.DOScale(posMoveTo.localScale, 4 * duration / 5f);
+            if (isPlate) transform.DOScale(posMoveTo.localScale, 4 * duration / 5f);
+            else transform.DOScale(100f, 4 * duration / 5f);
             transform.DORotate(posMoveTo.localRotation.eulerAngles, 4 * duration / 5f);
         });
 

@@ -1,4 +1,4 @@
-﻿using DG.Tweening;
+using DG.Tweening;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -23,6 +23,17 @@ public class Shipper : MonoBehaviour
     bool isCompletedInit;
     int numOfRandItem;
     bool isChangedEmotion;
+    bool isStartOrder;
+    Vector3 originShipperSmallLocalPos;
+    public GameObject emojiHappy, emojiAngry;
+    PlayScreen playScreen;
+    Coroutine playBeep;
+
+    private void Start()
+    {
+        originShipperSmallLocalPos = animShipperSmall.transform.localPosition;
+        playScreen = GameManager.Instance.uiManager.GetScreen<PlayScreen>();
+    }
 
     public void Init(LevelCtr level, List<int> idSkewers, Transform posAppear, Transform posDriveTo, Transform posDriveAway)
     {
@@ -31,11 +42,13 @@ public class Shipper : MonoBehaviour
         this.posAppear = posAppear;
         this.posDriveTo = posDriveTo;
         this.posDriveAway = posDriveAway;
-        SpawnItemOrder(idSkewers);
+        cover.gameObject.SetActive(false);
+        //SpawnItemOrder(idSkewers);
+        numOfRandItem = 1;
         switch (numOfRandItem)
         {
             case 1:
-                timerMax = 40f;
+                timerMax = 30f;
                 break;
             case 2:
                 timerMax = 60f;
@@ -49,14 +62,78 @@ public class Shipper : MonoBehaviour
         }
         timerOrder = timerMax;
         isCompletedInit = true;
+        isStartOrder = false;
     }
+
+    public void Init(LevelCtr level, Transform posAppear, Transform posDriveTo, Transform posDriveAway)
+    {
+        animOrderAppear?.gameObject.SetActive(false);
+        this.levelCtr = level;
+        this.posAppear = posAppear;
+        this.posDriveTo = posDriveTo;
+        this.posDriveAway = posDriveAway;
+        cover.gameObject.SetActive(false);
+        //SpawnItemOrder(idSkewers);
+        numOfRandItem = 1;
+        switch (numOfRandItem)
+        {
+            case 1:
+                timerMax = 30f;
+                break;
+            case 2:
+                timerMax = 60f;
+                break;
+            case 3:
+                timerMax = 90f;
+                break;
+            default:
+                timerMax = 90f;
+                break;
+        }
+        timerOrder = timerMax;
+        isCompletedInit = true;
+        isStartOrder = false;
+    }
+
+    public void StartOrder(List<int> idSkewers)
+    {
+        isStartOrder = true;
+        isCompletedOrder = false;
+        SpawnItemOrder(idSkewers);
+        playBeep = StartCoroutine(PlayRandomBeep());
+
+    }
+
+    public void Reset()
+    {
+        for (int i = 0; i < itemOrders.Count; i++)
+        {
+            Destroy(itemOrders[i].gameObject);
+        }
+        itemOrders.Clear();
+
+        //this.transform.position = posAppear.position;
+        animShipperSmall.transform.localPosition = originShipperSmallLocalPos;
+        timerMax = 10f;
+        timerOrder = timerMax;
+        parentSpawnItem.gameObject.SetActive(false);
+        isCompletedInit = true;
+        isStartOrder = false;
+        if (playBeep != null)
+        {
+            StopCoroutine(playBeep);
+            playBeep = null;
+        }
+    }
+
     private void Update()
     {
         if (GameManager.GameState != GameState.Playing) return;
-        if (levelCtr == null || levelCtr.isFinishLv) return;
+        if (levelCtr == null || levelCtr.isFinishLv || !levelCtr.hasClick) return;
         if (!isCompletedInit) return;
         if (isCompletedOrder) return;
-        timerOrder -= Time.deltaTime;
+        if (!isStartOrder) return;
+        //timerOrder -= Time.deltaTime;
         if (timerOrder < 0) timerOrder = 0;
 
         if (sliderTimer != null)
@@ -70,6 +147,8 @@ public class Shipper : MonoBehaviour
             isChangedEmotion = true;
             emotionHappy.SetActive(false);
             emotionAngry.SetActive(true);
+            emojiAngry.SetActive(true);
+            playScreen.OnOrderWarning();
         }
         if (timerOrder <= 0)
         {
@@ -79,6 +158,29 @@ public class Shipper : MonoBehaviour
     public void SpawnItemOrder(List<int> idSkewers)
     {
         StartCoroutine(OnSpawnItemOrder(idSkewers));
+    }
+
+    IEnumerator PlayRandomBeep()
+    {
+        while (true)
+        {
+            yield return new WaitForSeconds(UnityEngine.Random.Range(10, 20f));
+            if (GameManager.GameState == GameState.Playing)
+            {
+                AudioManager.Instance.PlaySFX(AudioClipId.Beepbeep);
+                int rand = UnityEngine.Random.Range(1, 100);
+                if (rand < 60)
+                {
+                    yield return new WaitForSeconds(0.25f);
+                    AudioManager.Instance.PlaySFX(AudioClipId.Beepbeep);
+                }
+                else
+                {
+                    yield return new WaitForSeconds(UnityEngine.Random.Range(1, 5f));
+                    AudioManager.Instance.PlaySFX(AudioClipId.CommonMan);
+                }
+            }
+        }
     }
 
     IEnumerator OnSpawnItemOrder(List<int> idSkewers)
@@ -115,16 +217,18 @@ public class Shipper : MonoBehaviour
         }
         numOfRandItem = randomIds.Count;
         //change Anim Shipper and Shipper Small
-        AudioManager.Instance.PlaySFX(AudioClipId.NoticeOrder);
+        //AudioManager.Instance.PlaySFX(AudioClipId.NoticeOrder);
         //animOrderAppear?.gameObject.SetActive(true);
         animShipperSmall?.SetActive(true);
-        animShipperSmall.transform.position = posAppear.position;
-        animShipperSmall.transform.DOMove(posDriveTo.position, 0.8f).SetEase(Ease.Linear)
-            .OnComplete(() =>
-            {
-                cover.gameObject.SetActive(true);
-                parentSpawnItem.gameObject.SetActive(true);
-            });
+        //animShipperSmall.transform.position = posAppear.position;
+        //animShipperSmall.transform.DOMove(posDriveTo.position, 0.8f).SetEase(Ease.Linear)
+        //.OnComplete(() =>
+        //{
+        //    cover.gameObject.SetActive(true);
+        //    parentSpawnItem.gameObject.SetActive(true);
+        //});
+        cover.gameObject.SetActive(true);
+        parentSpawnItem.gameObject.SetActive(true);
         yield return new WaitForSeconds(0.5f);
 
         animOrderAppear?.gameObject.SetActive(false);
@@ -141,19 +245,23 @@ public class Shipper : MonoBehaviour
     }
     IEnumerator OnEndOrderCompleted()
     {
-        yield return new WaitForSeconds(0.9f);
-        CoinManager.Instance.OnAddCoin(20, animShipperSmall.transform.position + new Vector3(1.5f, 0, 0));
+        playScreen.StopTimeWanring();
+        //CoinManager.Instance.OnAddCoin(20, animShipperSmall.transform.position + new Vector3(1.5f, 0, 0));
         cover.gameObject.SetActive(false);
         AudioManager.Instance.PlaySFX(AudioClipId.YaHo);
         animShipperSmall.transform.DOMove(posDriveAway.position, 1f).SetEase(Ease.Linear)
             .OnComplete(() =>
             {
-                animShipperSmall?.SetActive(false);
-                levelCtr.doneOrders++;
-                levelCtr.curShipper = null;
+                //animShipperSmall?.SetActive(false);
+                //levelCtr.doneOrders++;
+                levelCtr.OnDoneOrder(this);
+                //levelCtr.curShipper = null;
                 Destroy(gameObject);
-                levelCtr.CheckSpawnShipper();
+                //levelCtr.CheckSpawnShipper();
+                
             });
+        yield return new WaitForSeconds(0.2f);
+        levelCtr.CallNextOrder();
     }
     public void OnBtnWatchAdsToSkipOrder()
     {
@@ -165,5 +273,9 @@ public class Shipper : MonoBehaviour
         if (isCompletedOrder) return;
         isCompletedOrder = true;
         StartCoroutine(OnEndOrderCompleted());
+    }
+    public void MoveTo([Bridge.Ref] Vector3 targetPos)
+    {
+        animShipperSmall.transform.DOMove(targetPos, 0.5f).SetEase(Ease.OutQuad);
     }
 }

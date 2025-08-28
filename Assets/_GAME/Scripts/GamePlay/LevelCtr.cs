@@ -7,7 +7,6 @@ using System;
 using System.Linq;
 using UnityEngine.UI;
 using Spine.Unity;
-using NUnit.Framework.Constraints;
 
 public class LevelCtr : MonoBehaviour
 {
@@ -48,6 +47,7 @@ public class LevelCtr : MonoBehaviour
     public GameObject coinPrefab;
     public ItemOrder currOrder;
     public Transform UITransform;
+    public Transform shipperParent;
     private PlateCompleted currPlate;
     public List<PlateCompleted> plateList = new List<PlateCompleted>();
     List<Shipper> shipperList = new List<Shipper>();
@@ -56,6 +56,7 @@ public class LevelCtr : MonoBehaviour
     //tutorial
     public int typeSkewerCompleted;
     private float timeSuggest = 5f;
+    public bool hasClick;
 
     public int NumOfCompletedSkewer
     {
@@ -107,6 +108,7 @@ public class LevelCtr : MonoBehaviour
         }
         if (Input.GetMouseButtonDown(0))
         {
+            if (!hasClick) hasClick = true;
             timeSuggest = 5f;
             StopSuggest();
         }
@@ -130,8 +132,9 @@ public class LevelCtr : MonoBehaviour
         numOfSkewer = onGrillSkewers.Count + onPlateSkewers.Count;
         orderShipper = numOfSkewer/3;//levelDatas.order;
         stepShipper = numOfSkewer / (orderShipper + 1);
+        hasClick = false;
         countMatch = 0;
-        SpawnShipperBegin();
+        SpawnShipperBegin(orderShipper);
         
 
         yield return new WaitForSeconds(0.2f);
@@ -197,6 +200,15 @@ public class LevelCtr : MonoBehaviour
             Destroy(curShipper.gameObject);
             curShipper = null;
         }
+        for (int i = 0; i < shipperList.Count; i++)
+        {
+            if (shipperList[i] != null)
+            {
+                Destroy(shipperList[i].gameObject);
+            } 
+        }
+        shipperList.Clear();
+
         if (comboVfx != null)
         {
             comboVfx.gameObject.SetActive(false);
@@ -332,10 +344,12 @@ public class LevelCtr : MonoBehaviour
     {
         OnCompletedOneMatch3?.Invoke(completetdSkewers);
         PlateCompleted plateCompleted = null;
+        bool isPlate = true;
 
         List<Transform> skrewDestination;
         if (currOrder != null)
         {
+            isPlate = false;
             skrewDestination = currOrder.posMoveInCompletedSkewers;
         }
         else
@@ -361,7 +375,7 @@ public class LevelCtr : MonoBehaviour
         for (int i = 0; i < skrewDestination.Count; i++)
         {
             var completetdSkewer = completetdSkewers[i];
-            float temdur = completetdSkewer.MoveToCompletedPlate(skrewDestination[i], 0.5f, () =>
+            float temdur = completetdSkewer.MoveToCompletedPlate(skrewDestination[i], 0.5f, isPlate, () =>
             {
                 numOfSkewerCompletetdMove++;
                 if (onGrillSkewers.Contains(completetdSkewer))
@@ -400,11 +414,11 @@ public class LevelCtr : MonoBehaviour
         countMatch++;
         AudioManager.Instance.PlaySFX(AudioClipId.CompleteMatch3);
         //plateCompleted.vfxStar.SetActive(true);
-        CoinManager.Instance.OnAddCoin(10, completetdSkewers[1].transform.position);
+        //CoinManager.Instance.OnAddCoin(10, completetdSkewers[1].transform.position);
 
         completetedMoveToCompletedPlate?.Invoke();
         //OnCompletedOneMatch3?.Invoke(completetdSkewers);
-        yield return new WaitForSeconds(0.5f);
+        yield return new WaitForSeconds(0.2f);
 
         if (currOrder != null)
         {
@@ -509,15 +523,11 @@ public class LevelCtr : MonoBehaviour
         }
     }
 
-    public void OnDoneOrder()
+    public void CallNextOrder() 
     {
-        doneOrders++;
-
-        curShipper.Reset();
-        shipperList.RemoveAt(0);
-        shipperList.Add(curShipper);
         curShipper = null;
-
+        shipperList.RemoveAt(0);
+        doneOrders++;
         if (NumOfCompletedSkewer < numOfSkewer)
         {
             curShipper = CheckRemainShipper();
@@ -525,26 +535,35 @@ public class LevelCtr : MonoBehaviour
 
             for (int i = 0; i < shipperList.Count; i++)
             {
-                if (shipperList[i] == shipperList[shipperList.Count - 1])
-                {
-                    shipperList[i].transform.position = queuePositions[i];
-                }
-                else shipperList[i].MoveTo(queuePositions[i]);
+                //if (shipperList[i] == shipperList[shipperList.Count - 1])
+                //{
+                //    shipperList[i].transform.position = queuePositions[i];
+                //}
+                //else 
+                    shipperList[i].MoveTo(queuePositions[i]);
             }
         }
+        SortShipperLayers();
     }
 
-    public void SpawnShipperBegin()
+    public void OnDoneOrder(Shipper shipper)
+    {
+
+        shipper.Reset();
+        //shipperList.Add(curShipper);
+    }
+
+    public void SpawnShipperBegin(int numShipper)
     {
         float height = Camera.main.orthographicSize * 2f;
         float width = height * Camera.main.aspect;
-        for (int i = 0; i < 7; i++)
+        for (int i = 0; i < numShipper; i++)
         {
-            Shipper shipper = Instantiate(shipperPrefab, posSpawnShipper.transform.position, Quaternion.identity, posSpawnShipper.parent);
+            Shipper shipper = Instantiate(shipperPrefab, posSpawnShipper.transform.position, Quaternion.identity, shipperParent);
             //shipper.originPos = new Vector3(-3.38f * i, shipper.transform.position.y, shipper.transform.position.z);
-            var originPos = new Vector3(4f + -3.38f * i, posSpawnShipper.position.y, posSpawnShipper.position.z);
+            var originPos = new Vector3(0f + -2.8f * i, posAppear.position.y, posSpawnShipper.position.z);
             queuePositions.Add(originPos);
-            shipper.transform.position = originPos;
+            shipper.animShipperSmall.transform.position = originPos;
             //shipper.Appear();
             //if (Math.Abs(plateCompleted.transform.position.x) > width / 2 - 0.5f)
             //    plateCompleted.gameObject.SetActive(false);
@@ -552,12 +571,13 @@ public class LevelCtr : MonoBehaviour
             shipper.Init(this, posAppear, posDriveTo, posDriveAway);
             shipperList.Add(shipper);
         }
+        SortShipperLayers();
     }
 
     public Shipper CheckRemainShipper()
     {
         bool remain = false;
-        for (int i = 0; i < shipperList.Count; i++)
+        for (int i = 0; i < shipperList.Count ; i++)
         {
             Shipper shipper = shipperList[i];
             if (shipper.gameObject.activeSelf)
@@ -568,18 +588,28 @@ public class LevelCtr : MonoBehaviour
             }
         }
 
-        Shipper newShipper = Instantiate(shipperPrefab, posSpawnShipper.transform.position, Quaternion.identity, posSpawnShipper.parent);
-        //shipper.originPos = new Vector3(-3.38f * i, shipper.transform.position.y, shipper.transform.position.z);
-        var originPos = new Vector3(-3.38f * 0, posSpawnShipper.position.y, posSpawnShipper.position.y);
-        newShipper.transform.position = originPos;
-        //shipper.Appear();
-        //if (Math.Abs(plateCompleted.transform.position.x) > width / 2 - 0.5f)
-        //    plateCompleted.gameObject.SetActive(false);
-        //else plateCompleted.Appear();
-        newShipper.Init(this, posAppear, posDriveTo, posDriveAway);
-        shipperList.Add(newShipper);
-        return newShipper;
-        //if (!remain) ResetShipper();
+        return null;
+    }
+
+    public void SortShipperLayers()
+    {
+        
+        for (int i = 0; i < shipperList.Count; i++)
+        {
+            if (shipperList[i] != null)
+            {
+                //var parent = shipperList[i].transform.parent;
+                //shipperList[i].transform.SetParent(null, false);     // cắt ra
+                //shipperList[i].transform.SetParent(shipperParent, false);   // gắn lại
+                shipperList[i].transform.SetSiblingIndex(shipperList.Count - 1 - i);
+                //Canvas.ForceUpdateCanvases();
+                //LayoutRebuilder.MarkLayoutForRebuild(shipperParent as RectTransform);
+            }
+        }
+        //shipperList[0].transform.SetParent(null, false);     // cắt ra
+        //shipperList[0].transform.SetParent(shipperParent, false);   // gắn lại
+        //shipperList[0].transform.SetParent(UITransform);
+        //Canvas.ForceUpdateCanvases();
     }
 
     //public void ResetShipper()
@@ -736,6 +766,10 @@ public class LevelCtr : MonoBehaviour
         if (isFinishLv) return;
         isFinishLv = true;
         BBEventDispatcher.Notify(BBEventId.OnLoseShipper);
+        if (comboVfx != null)
+        {
+            comboVfx.gameObject.SetActive(false);
+        }
     }
     public void ReviveShipper()
     {

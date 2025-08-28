@@ -25,4 +25,12 @@ public class PopUp : MonoBehaviour
     {
         Luna.Unity.Playable.InstallFullGame();
     }
+
+    public void OnClickReplay()
+    {
+        OnGoToStore();
+        gameObject.SetActive(false);
+        AudioManager.Instance.PlaySFX(AudioClipId.ClickBtn);
+        GameManager.Instance.uiManager.GetScreen<PlayScreen>().Replay();
+    }
 }
